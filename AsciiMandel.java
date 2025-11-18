@@ -138,7 +138,7 @@ public class AsciiMandel {
         int startIteration = Integer.getInteger("startIteration", 0).intValue();
         BigDecimal zoomPointX = new BigDecimal(System.getProperty("zoomPointX", "-0.74453986035590838012"));
         BigDecimal zoomPointY = new BigDecimal(System.getProperty("zoomPointY", "0.12172377389442482241"));
-        int threads = Runtime.getRuntime().availableProcessors();
+        int threads = Integer.getInteger("nrOfThreads", Runtime.getRuntime().availableProcessors()).intValue();
 
         int[] resolution = getResolution();
         if (resolution == null) {
