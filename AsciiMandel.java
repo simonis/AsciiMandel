@@ -135,6 +135,8 @@ public class AsciiMandel {
 
     public static void main(String[] args) throws Exception {
         int iterations = Integer.getInteger("nrOfIterations", 20).intValue();
+        boolean systemGC = Boolean.getBoolean("systemGCafterEachIteration");
+        boolean noAlternativeScreen = Boolean.getBoolean("noAlternativeScreen");
         int startIteration = Integer.getInteger("startIteration", 0).intValue();
         BigDecimal zoomPointX = new BigDecimal(System.getProperty("zoomPointX", "-0.74453986035590838012"));
         BigDecimal zoomPointY = new BigDecimal(System.getProperty("zoomPointY", "0.12172377389442482241"));
@@ -169,16 +171,18 @@ public class AsciiMandel {
         BigDecimal stepX = mandelWidth.divide(new BigDecimal(width), mc);
         BigDecimal stepY = mandelHeight.divide(new BigDecimal(height), mc);
 
-        System.out.print("\u001b[?1049h");            // Enable the alternative buffer
-        System.out.print("\u001b[?25l");              // Hide the cursor
-        System.out.flush();
-        Runtime.getRuntime().addShutdownHook(new Thread() {
-                public void run() {
-                    System.out.print("\u001b[?1049l");        // Disable the alternative buffer
-                    System.out.print("\u001b[?25h");          // Show the cursor
-                    System.out.flush();
-                }
+        if (!noAlternativeScreen) {
+          System.out.print("\u001b[?1049h");            // Enable the alternative buffer
+          System.out.print("\u001b[?25l");              // Hide the cursor
+          System.out.flush();
+          Runtime.getRuntime().addShutdownHook(new Thread() {
+              public void run() {
+                System.out.print("\u001b[?1049l");        // Disable the alternative buffer
+                System.out.print("\u001b[?25h");          // Show the cursor
+                System.out.flush();
+              }
             });
+        }
 
         for (int n = 0; n < iterations; n++) {
             final int iter = n;
@@ -229,6 +233,10 @@ public class AsciiMandel {
             // Update the step sizes
             stepX = mandelWidth.divide(new BigDecimal(width), mc);
             stepY = mandelHeight.divide(new BigDecimal(height), mc);
+
+            if (systemGC) {
+              System.gc();
+            }
         }
 
         executor.shutdown();
@@ -238,8 +246,10 @@ public class AsciiMandel {
         System.out.print("<Press Return>");       // Overwrite the terminal's output (i.e. ESC[#;#R)
         System.out.flush();
         System.in.read();
-        System.out.print("\u001b[?1049l");        // Disable the alternative buffer
-        System.out.print("\u001b[?25h");          // Show the cursor
-        System.out.flush();
+        if (!noAlternativeScreen) {
+          System.out.print("\u001b[?1049l");        // Disable the alternative buffer
+          System.out.print("\u001b[?25h");          // Show the cursor
+          System.out.flush();
+        }
     }
 }
