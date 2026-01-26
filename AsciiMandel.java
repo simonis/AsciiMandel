@@ -88,7 +88,7 @@ public class AsciiMandel {
         return MAX_ITERATIONS;
     }
 
-    static int[] getResolution() throws Exception {
+    static int[] getResolution(boolean automatic) throws Exception {
         // For ASCII Escape Codes see:
         // https://en.wikipedia.org/wiki/ANSI_escape_code and https://gist.github.com/fnky/458719343aabd01cfb17a3a4f7296797
         if (System.console() != null && System.console().isTerminal()) {
@@ -129,20 +129,31 @@ public class AsciiMandel {
             System.out.print("Your terminal doesn't understand the 'ESC[6n' (request cursor position) ANSI Escape Code");
             return null;
         }
-        System.in.read();                             // Consume final newline
+        if (!automatic) {
+          System.in.read();                             // Consume final newline
+        }
         return new int[] { w, h };
     }
 
+    static int[] getResolution(String resolution) throws Exception {
+        int[] ret = new int[2];
+        ret[0] = Integer.parseInt(resolution.substring(0, resolution.indexOf('x')));
+        ret[1] = Integer.parseInt(resolution.substring(resolution.indexOf('x') + 1));
+        return ret;
+    }
+
     public static void main(String[] args) throws Exception {
-        int iterations = Integer.getInteger("nrOfIterations", 20).intValue();
+        int iterations = Integer.getInteger("nrOfIterations", 100).intValue();
         boolean systemGC = Boolean.getBoolean("systemGCafterEachIteration");
+        boolean automatic = Boolean.getBoolean("automatic");
         boolean noAlternativeScreen = Boolean.getBoolean("noAlternativeScreen");
         int startIteration = Integer.getInteger("startIteration", 0).intValue();
-        BigDecimal zoomPointX = new BigDecimal(System.getProperty("zoomPointX", "-0.74453986035590838012"));
-        BigDecimal zoomPointY = new BigDecimal(System.getProperty("zoomPointY", "0.12172377389442482241"));
+        BigDecimal zoomPointX = new BigDecimal(System.getProperty("zoomPointX", "-0.743643887037158704752191506114774"));
+        BigDecimal zoomPointY = new BigDecimal(System.getProperty("zoomPointY", "0.131825904205311970493132056385139"));
         int threads = Integer.getInteger("nrOfThreads", Runtime.getRuntime().availableProcessors()).intValue();
 
-        int[] resolution = getResolution();
+        String res = System.getProperty("resolution");
+        int[] resolution = (res == null) ? getResolution(automatic) : getResolution(res);
         if (resolution == null) {
             return;
         }
@@ -223,7 +234,9 @@ public class AsciiMandel {
                 System.out.format("iteration=%d, zoom=%f", iter, mandelInitialWidth.divide(mandelWidth, mc).doubleValue());
                 System.out.flush();
             }
-            if (System.in.available() > 0) break;
+            if (!automatic) {
+              if (System.in.available() > 0) break;
+            }
             // Zoom in
             // Update the viewport
             mandelWidth = mandelWidth.divide(zoomFactor, mc);
@@ -243,9 +256,11 @@ public class AsciiMandel {
         System.out.print("\u001b[0;0H");          // Move cursor to position 0, 0
         System.out.print("\u001b[48;5;0m");       // Set background color to black
         System.out.print("\u001b[38;5;7m");       // Foreground color to white
-        System.out.print("<Press Return>");       // Overwrite the terminal's output (i.e. ESC[#;#R)
+        System.out.print("<Press Return>");
         System.out.flush();
-        System.in.read();
+        if (!automatic) {
+          System.in.read();
+        }
         if (!noAlternativeScreen) {
           System.out.print("\u001b[?1049l");        // Disable the alternative buffer
           System.out.print("\u001b[?25h");          // Show the cursor
